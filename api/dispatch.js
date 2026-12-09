@@ -4,6 +4,15 @@ import { getDb } from '../server/db.js';
 let appPromise;
 
 export default async function handler(req, res) {
+  const missing = ['MONGODB_URI', 'SESSION_SECRET'].filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    console.error('Missing Vercel environment variables:', missing.join(', '));
+    res.statusCode = 503;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'The server configuration is incomplete.' }));
+    return;
+  }
+
   let app;
   try {
     appPromise ??= getDb().then((db) => createApp(db, { uploadLimitMb: 4 })).catch((error) => {

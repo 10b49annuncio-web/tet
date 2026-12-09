@@ -19,7 +19,11 @@ function getSessionSecret() {
   return secret;
 }
 
-const SESSION_SECRET = getSessionSecret();
+let sessionSecret;
+
+function sessionSigningKey() {
+  return (sessionSecret ??= getSessionSecret());
+}
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -46,7 +50,7 @@ export function signSessionToken(user) {
     exp: Date.now() + SESSION_TTL_MS,
   };
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const sig = crypto.createHmac('sha256', sessionSigningKey()).update(data).digest('base64url');
   return `${data}.${sig}`;
 }
 
@@ -54,7 +58,7 @@ export function verifySessionToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const [data, sig] = token.split('.');
   if (!data || !sig) return null;
-  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const expectedSig = crypto.createHmac('sha256', sessionSigningKey()).update(data).digest('base64url');
   const a = Buffer.from(sig);
   const b = Buffer.from(expectedSig);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
