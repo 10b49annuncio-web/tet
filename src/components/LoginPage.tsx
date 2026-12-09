@@ -10,6 +10,7 @@ interface LoginPageProps {
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [roleTab, setRoleTab] = useState<Role>('school');
   const [schools, setSchools] = useState<PublicSchool[]>([]);
+  const [directoryError, setDirectoryError] = useState('');
   const [schoolSearch, setSchoolSearch] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -20,9 +21,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   useEffect(() => {
     api
       .getPublicSchools()
-      .then((res) => setSchools(res.schools))
-      .catch(() => {
-        /* ignore public school directory fetch errors */
+      .then((res) => {
+        setSchools(res.schools);
+        setDirectoryError('');
+      })
+      .catch((err) => {
+        setDirectoryError(err instanceof Error ? err.message : 'Unable to load school directory.');
       });
   }, []);
 
@@ -169,6 +173,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     : 'Sign in as District Educational Officer / Admin to view consolidated reports.'}
                 </p>
               </div>
+
+              {roleTab === 'school' && directoryError && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                  School directory unavailable: {directoryError}
+                </div>
+              )}
 
               {roleTab === 'school' && schools.length > 0 && (
                 <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">

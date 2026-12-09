@@ -53,8 +53,31 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
     limits: { fileSize: uploadLimitMb * 1024 * 1024 },
   });
 
-  app.use(express.json({ limit: '2mb' }));
+  const jsonParser = express.json({ limit: '2mb' });
+  app.use((req, res, next) => {
+    if (
+      req.readableEnded &&
+      req.body !== undefined &&
+      typeof req.body === 'object' &&
+      !Buffer.isBuffer(req.body)
+    ) {
+      return next();
+    }
+    return jsonParser(req, res, next);
+  });
   app.use(attachAuth);
+
+  function cookieOptions(req) {
+    const isHttps =
+      Boolean(req.secure) ||
+      String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+    return {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: isHttps,
+      path: '/',
+    };
+  }
 
   const VALID_TET_STATUSES = new Set(['', 'Passed', 'Not Passed', 'Exempted']);
   const VALID_APPLIED_STATUSES = new Set(['', 'Applied', 'Not Applied', 'N/A']);
@@ -135,8 +158,13 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
   }
 
   // Health & Public Directory for Login Dropdown
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, timestamp: nowIso() });
+  app.get('/api/health', async (_req, res) => {
+    const [schools, users, teachers] = await Promise.all([
+      db.schools.countDocuments(),
+      db.users.countDocuments(),
+      db.teachers.countDocuments(),
+    ]);
+    res.json({ ok: true, timestamp: nowIso(), counts: { schools, users, teachers } });
   });
 
   app.get('/api/public/schools', async (_req, res) => {
@@ -174,9 +202,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
 
     const token = signSessionToken(user);
     res.cookie(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
+      ...cookieOptions(req),
       maxAge: 1000 * 60 * 60 * 24 * 7,
     });
 
@@ -199,7 +225,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
   });
 
   app.post('/api/auth/logout', (req, res) => {
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    res.clearCookie(SESSION_COOKIE_NAME, cookieOptions(req));
     res.json({ ok: true });
   });
 
@@ -897,6 +923,12 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
   app.use((error, _req, res, next) => {
     if (!(error instanceof multer.MulterError) || error.code !== 'LIMIT_FILE_SIZE') return next(error);
     res.status(413).json({ error: `Excel files must be ${uploadLimitMb} MB or smaller.` });
+  });
+
+  app.use((error, _req, res, _next) => {
+    console.error('Unhandled API error:', error);
+    if (res.headersSent) return;
+    res.status(500).json({ error: error?.message || 'Internal server error' });
   });
 
   return app;

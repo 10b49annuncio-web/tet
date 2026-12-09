@@ -1,38 +1,71 @@
 import { createApp } from '../server/app.js';
-import { getDb } from '../server/db.js';
+import { ensureRuntimeSessionSecret, getDb, seedInitialDataIfEmpty } from '../server/db.js';
 
 let appPromise;
 
 export default async function handler(req, res) {
-  const missing = ['MONGODB_URI', 'SESSION_SECRET'].filter((name) => !process.env[name]?.trim());
-  if (missing.length) {
-    console.error('Missing Vercel environment variables:', missing.join(', '));
+  if (!process.env.MONGODB_URI?.trim()) {
+    console.error('Missing Vercel environment variable: MONGODB_URI');
     res.statusCode = 503;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'The server configuration is incomplete.' }));
+    res.end(
+      JSON.stringify({
+        error: 'Database is not configured. Set MONGODB_URI in Vercel Project Settings -> Environment Variables.',
+      })
+    );
     return;
   }
 
   let app;
   try {
-    appPromise ??= getDb().then((db) => createApp(db, { uploadLimitMb: 4 })).catch((error) => {
+    appPromise ??= (async () => {
+      const db = await getDb();
+      await ensureRuntimeSessionSecret(db);
+      await seedInitialDataIfEmpty(db);
+      return createApp(db, { uploadLimitMb: 4 });
+    })().catch((error) => {
       appPromise = undefined;
       throw error;
     });
     app = await appPromise;
   } catch (error) {
-    console.error('MongoDB initialization failed', error.name);
+    console.error('MongoDB initialization failed:', error?.name, error?.message);
     res.statusCode = 503;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Database unavailable. Check the server configuration.' }));
+    res.end(
+      JSON.stringify({
+        error: `Database unavailable (${error?.name || 'ConnectionError'}). Check MONGODB_URI and Atlas Network Access (0.0.0.0/0).`,
+      })
+    );
     return;
   }
-  // A Vercel rewrite may expose the function path instead of the public API path.
+
+  // Restore original /api/... path when invoked via vercel.json rewrite.
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/dispatch' && url.searchParams.has('__tet_route')) {
-    const route = url.searchParams.get('__tet_route');
+    const route = url.searchParams.get('__tet_route') || '';
     url.searchParams.delete('__tet_route');
-    req.url = `/api/${route.split('/').map(encodeURIComponent).join('/')}${url.search}`;
+    const cleanPath = route.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    req.url = cleanPath ? `/api/${cleanPath}${url.search}` : `/api${url.search}`;
   }
-  return app(req, res);
+
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    res.once('finish', finish);
+    res.once('close', finish);
+    app(req, res, (err) => {
+      if (err && !settled) {
+        settled = true;
+        reject(err);
+      } else {
+        finish();
+      }
+    });
+  });
 }

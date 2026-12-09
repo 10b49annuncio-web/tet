@@ -7,9 +7,23 @@ const SECRET_FILE = path.join(DATA_DIR, '.session_secret');
 export const SESSION_COOKIE_NAME = 'tet_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+let sessionSecret;
+
+export function setSessionSecret(secret) {
+  if (secret && String(secret).trim()) {
+    sessionSecret = String(secret).trim();
+  }
+}
+
+export function hasConfiguredSessionSecret() {
+  return Boolean(sessionSecret || process.env.SESSION_SECRET?.trim());
+}
+
 function getSessionSecret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  if (process.env.VERCEL) throw new Error('Set SESSION_SECRET in the Vercel project environment.');
+  if (process.env.SESSION_SECRET?.trim()) return process.env.SESSION_SECRET.trim();
+  if (process.env.VERCEL) {
+    throw new Error('SESSION_SECRET has not been initialized.');
+  }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (fs.existsSync(SECRET_FILE)) {
     return fs.readFileSync(SECRET_FILE, 'utf8').trim();
@@ -18,8 +32,6 @@ function getSessionSecret() {
   fs.writeFileSync(SECRET_FILE, secret, { encoding: 'utf8', mode: 0o600 });
   return secret;
 }
-
-let sessionSecret;
 
 function sessionSigningKey() {
   return (sessionSecret ??= getSessionSecret());
@@ -88,7 +100,11 @@ export function parseCookies(cookieHeader) {
 export function attachAuth(req, _res, next) {
   const cookies = parseCookies(req.headers.cookie);
   const token = cookies[SESSION_COOKIE_NAME];
-  req.user = verifySessionToken(token);
+  try {
+    req.user = verifySessionToken(token);
+  } catch {
+    req.user = null;
+  }
   next();
 }
 
@@ -110,4 +126,3 @@ export function requireRole(...roles) {
     next();
   };
 }
-

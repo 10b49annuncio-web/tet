@@ -1,6 +1,10 @@
+node_modules/
 .env
 .env.*
 !.env.example
-
-data/
+dist/
+data/*
+!data/govt-consolidate.xlsx
+!data/tet-information-format.pdf
 .vercel/
+.tet-commit-path
