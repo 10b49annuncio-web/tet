@@ -109,7 +109,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             </div>
             <div>
               <span className="text-slate-400">School Login:</span> 11-digit UDISE Code (e.g.{' '}
-              <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">33300600708</code>) •
+              <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">3330060****</code>) •
               Password: <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">school@123</code>
             </div>
           </div>
