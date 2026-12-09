@@ -44,7 +44,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const handleRoleSwitch = (nextRole: Role) => {
     setRoleTab(nextRole);
     setError('');
-    setUsername(nextRole === 'admin' ? 'admin' : '');
+    setUsername('');
     setPassword('');
   };
 
@@ -59,17 +59,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fillDemoCredentials = () => {
-    setError('');
-    if (roleTab === 'admin') {
-      setUsername('admin');
-      setPassword('deo@2026');
-    } else {
-      setUsername('33300600708');
-      setPassword('school@123');
     }
   };
 
@@ -116,17 +105,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
           <div className="rounded-xl bg-slate-950/40 border border-white/10 p-4 text-xs text-slate-300 space-y-1.5">
             <div className="font-semibold text-amber-300 uppercase tracking-wide">
-              Default Login Reference
+              School Login Reference
             </div>
             <div>
               <span className="text-slate-400">School Login:</span> 11-digit UDISE Code (e.g.{' '}
               <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">33300600708</code>) •
               Password: <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">school@123</code>
-            </div>
-            <div>
-              <span className="text-slate-400">DEO Admin Login:</span> Username{' '}
-              <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">admin</code> • Password:{' '}
-              <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">deo@2026</code>
             </div>
           </div>
         </div>
@@ -220,7 +204,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={roleTab === 'school' ? 'e.g. 33300600708' : 'admin'}
+                  placeholder={roleTab === 'school' ? 'e.g. 33300600708' : 'Enter admin username'}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 focus:border-[#0F2942] font-mono"
                 />
               </div>
@@ -256,21 +240,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <div className="pt-1">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F2942] hover:bg-[#173b5e] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F2942] hover:bg-[#173b5e] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
                   {loading ? 'Signing in...' : roleTab === 'school' ? 'Sign In to School' : 'Sign In as Admin'}
-                </button>
-                <button
-                  type="button"
-                  onClick={fillDemoCredentials}
-                  className="py-2.5 px-3.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  {roleTab === 'school' ? 'Fill Sample School' : 'Fill Admin Demo'}
                 </button>
               </div>
             </form>
