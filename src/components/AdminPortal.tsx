@@ -271,30 +271,30 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* Header (Hidden on Print) */}
-      <header className="bg-[#0F2942] text-white shadow-sm sticky top-0 z-30 no-print">
+      <header className="bg-[#0F2942] text-white shadow-sm md:sticky md:top-0 z-30 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-3.5 pb-0">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-amber-300">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-400/20 border border-amber-300/30 flex items-center justify-center text-amber-300">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-bold tracking-tight">
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-lg font-bold tracking-tight leading-snug">
                   TET Information System — DEO Admin Portal
                 </h1>
-                <p className="text-xs text-sky-200">
+                <p className="text-xs text-sky-200 truncate">
                   District Educational Office, Marthandam (Secondary)
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={loadOverview}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer flex-1 sm:flex-none"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Refresh
@@ -302,7 +302,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
               <button
                 type="button"
                 onClick={() => setShowPassModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer flex-1 sm:flex-none"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 Password
@@ -310,7 +310,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 text-xs font-semibold cursor-pointer flex-1 sm:flex-none"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out
@@ -319,7 +319,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
           </div>
 
           {/* Nav Tabs */}
-          <nav className="flex flex-wrap gap-1">
+          <nav className="flex flex-nowrap overflow-x-auto no-scrollbar gap-1 -mx-4 px-4 sm:mx-0 sm:px-0">
             {[
               { id: 'overview', label: 'Dashboard & Schools', icon: BarChart3 },
               { id: 'report', label: 'TET Information Report', icon: FileText },
@@ -333,7 +333,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as AdminTab)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-slate-50 text-[#0F2942]'
                       : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -349,13 +349,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
       </header>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 no-print">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          {toast}
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 no-print">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {error && (
           <div className="no-print p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between gap-2">
             <span>{error}</span>
@@ -426,7 +426,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
             {/* Block & Cadre Summary */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                     Block-wise Progress
                   </h2>
@@ -536,22 +536,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                  <div className="relative w-full sm:w-auto">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={schoolSearch}
                       onChange={(e) => setSchoolSearch(e.target.value)}
                       placeholder="Search school or UDISE..."
-                      className="pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30"
+                      className="w-full sm:w-48 pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30"
                     />
                   </div>
                   <select
                     aria-label="Filter by block"
                     value={blockFilter}
                     onChange={(e) => setBlockFilter(e.target.value)}
-                    className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                    className="flex-1 sm:flex-none px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   >
                     <option value="ALL">All Blocks</option>
                     {overview.blocks.map((b) => (
@@ -564,7 +564,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                     aria-label="Filter by submission status"
                     value={subFilter}
                     onChange={(e) => setSubFilter(e.target.value)}
-                    className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                    className="flex-1 sm:flex-none px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   >
                     <option value="ALL">All Submissions</option>
                     <option value="SUBMITTED">Submitted</option>
@@ -685,38 +685,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => window.print()}
                     disabled={!reportData || reportData.schools.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F2942] hover:bg-[#173b5e] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-[#0F2942] hover:bg-[#173b5e] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
                   >
-                    <Printer className="w-3.5 h-3.5" />
-                    Print Report
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    <span>Print Report</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => reportData && downloadTetReportPdf(reportData, blankPending)}
                     disabled={!reportData || reportData.schools.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold disabled:opacity-50 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    Download PDF
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span>Download PDF</span>
                   </button>
                   <a
                     href={exportExcelUrl('format')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold"
                   >
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
-                    Excel (Format)
+                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                    <span>Excel (Format)</span>
                   </a>
                   <a
                     href={exportExcelUrl('consolidated')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
                   >
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
-                    Excel (Consolidated)
+                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                    <span>Excel (Consolidated)</span>
                   </a>
                 </div>
               </div>
@@ -813,15 +813,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 text-xs">
+                <label className="inline-flex items-start sm:items-center gap-2 text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={blankPending}
                     onChange={(e) => setBlankPending(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 mt-0.5 sm:mt-0 shrink-0"
                   />
-                  Leave pending status cells blank (printable blank proforma mode)
+                  <span>Leave pending status cells blank (printable blank proforma mode)</span>
                 </label>
 
                 {reportData && (
@@ -847,7 +847,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
         {activeTab === 'editor' && overview && (
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full lg:w-auto">
                 <select
                   aria-label="Select School to Inspect"
                   value={editorUdise}
@@ -865,7 +865,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                   value={editorSearch}
                   onChange={(e) => setEditorSearch(e.target.value)}
                   placeholder="Filter teachers..."
-                  className="px-3 py-2 text-xs border border-slate-300 rounded-lg w-52"
+                  className="px-3 py-2 text-xs border border-slate-300 rounded-lg w-full sm:w-52"
                 />
               </div>
 
@@ -1101,7 +1101,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
               </div>
               <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
                 {overview.recentLogs.map((log) => (
-                  <div key={log.id} className="px-4 py-2.5 text-xs flex items-start justify-between gap-3">
+                  <div key={log.id} className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-3">
                     <div>
                       <span className="font-semibold text-slate-900">{log.action}</span>
                       <span className="text-slate-500">

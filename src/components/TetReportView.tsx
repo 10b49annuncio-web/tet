@@ -83,56 +83,67 @@ export const TetReportView: React.FC<TetReportViewProps> = ({ report, blankForPe
       }));
 
   return (
-    <div className="print-only-container space-y-8">
+    <div className="print-only-container space-y-6 sm:space-y-8 w-full min-w-0">
       {sections.map((section) => (
         <div
           key={section.key}
-          className="tet-report-sheet mx-auto w-full max-w-[210mm] bg-white shadow-md border border-slate-200 px-8 py-10 sm:px-12 sm:py-12"
+          className="tet-report-sheet mx-auto w-full sm:max-w-[210mm] bg-white shadow-md border border-slate-200 px-3.5 py-5 sm:px-8 sm:py-10 md:px-12 md:py-12 rounded-lg sm:rounded-none"
         >
           {/* Official Header matching TET INFORMATION SYSTEM PDF */}
-          <div className="text-center mb-5 leading-snug">
-            <div className="text-[15px] tracking-wide uppercase font-normal text-black">
+          <div className="text-center mb-4 sm:mb-5 leading-snug">
+            <div className="text-[14px] sm:text-[15px] tracking-wide uppercase font-normal text-black">
               {report.title || 'TET INFORMATION SYSTEM'}
             </div>
-            <div className="text-[13.5px] font-normal text-black mt-0.5">
+            <div className="text-[12.5px] sm:text-[13.5px] font-normal text-black mt-0.5">
               {report.subtitle || 'DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)'}
             </div>
           </div>
 
           {section.schoolHeader && (
-            <div className="text-[12.5px] font-normal text-black mb-2">
+            <div className="text-[12px] sm:text-[12.5px] font-normal text-black mb-2">
               School Name : <span className="font-semibold">{section.schoolHeader}</span>
             </div>
           )}
 
-          <table className="tet-report-table">
-            <thead>
-              <tr>
-                <th style={{ width: section.showSchoolColumn ? '7%' : '8%' }}>Sl.No.</th>
-                <th style={{ width: section.showSchoolColumn ? '27%' : '38%' }}>Name of the Teacher</th>
-                <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>Mobile No.</th>
-                <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>TET Passed Status</th>
-                <th style={{ width: section.showSchoolColumn ? '13%' : '16%' }}>Applied Status</th>
-                {section.showSchoolColumn && <th style={{ width: '25%' }}>School Name</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {section.rows.length === 0 ? (
+          <div className="tet-report-table-wrap">
+            <table
+              className={`tet-report-table ${
+                section.showSchoolColumn ? 'min-w-[560px] sm:min-w-full' : 'min-w-[460px] sm:min-w-full'
+              }`}
+            >
+              <thead>
                 <tr>
-                  <td
-                    colSpan={section.showSchoolColumn ? 6 : 5}
-                    className="text-center py-6 text-slate-500"
-                  >
-                    No teachers matching selected criteria
-                  </td>
+                  <th style={{ width: section.showSchoolColumn ? '7%' : '8%' }}>Sl.No.</th>
+                  <th style={{ width: section.showSchoolColumn ? '27%' : '38%' }}>Name of the Teacher</th>
+                  <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>Mobile No.</th>
+                  <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>TET Passed Status</th>
+                  <th style={{ width: section.showSchoolColumn ? '13%' : '16%' }}>Applied Status</th>
+                  {section.showSchoolColumn && <th style={{ width: '25%' }}>School Name</th>}
                 </tr>
-              ) : (
-                section.rows.map((item) =>
-                  renderTeacherRow(item, section.showSchoolColumn, blankForPending)
-                )
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {section.rows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={section.showSchoolColumn ? 6 : 5}
+                      className="text-center py-6 text-slate-500"
+                    >
+                      No teachers matching selected criteria
+                    </td>
+                  </tr>
+                ) : (
+                  section.rows.map((item) =>
+                    renderTeacherRow(item, section.showSchoolColumn, blankForPending)
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+          {section.rows.length > 0 && (
+            <div className="sm:hidden no-print mt-2 text-[11px] text-slate-400 text-right">
+              Swipe table horizontally to view all columns
+            </div>
+          )}
         </div>
       ))}
     </div>

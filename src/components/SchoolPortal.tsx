@@ -264,27 +264,28 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
 
   if (previewMode && reportData) {
     return (
-      <div className="min-h-screen bg-slate-100">
-        <div className="no-print sticky top-0 z-30 bg-[#0F2942] text-white border-b border-slate-700 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <div className="min-h-screen overflow-x-clip bg-slate-100">
+        <div className="no-print sticky top-0 z-30 bg-[#0F2942] text-white border-b border-slate-700 px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setPreviewMode(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Entry Table
+              <span className="hidden sm:inline">Back to Entry Table</span>
+              <span className="sm:hidden">Back</span>
             </button>
-            <div>
-              <div className="text-sm font-bold">{school?.name}</div>
-              <div className="text-xs text-sky-200">Official TET Information Format Preview</div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-bold truncate">{school?.name}</div>
+              <div className="text-[11px] sm:text-xs text-sky-200 truncate">Official TET Information Format Preview</div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-[#0F2942] hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-[#0F2942] hover:bg-slate-100 text-xs font-semibold cursor-pointer flex-1 sm:flex-none"
             >
               <Printer className="w-3.5 h-3.5" />
               Print
@@ -292,14 +293,14 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
             <button
               type="button"
               onClick={() => downloadTetReportPdf(reportData, true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer flex-1 sm:flex-none"
             >
               <Download className="w-3.5 h-3.5" />
               Download PDF
             </button>
           </div>
         </div>
-        <div className="p-4 sm:p-8">
+        <div className="p-2.5 sm:p-8">
           <TetReportView report={reportData} blankForPending={false} />
         </div>
       </div>
@@ -311,12 +312,185 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
       ? Math.round((stats.completedCount / stats.totalActive) * 100)
       : 0;
 
+  const renderMobileField = (t: Teacher, mobileVal: string, mobileWarn: boolean) => (
+    <div className="space-y-1">
+      <input
+        type="text"
+        disabled={isLocked}
+        value={mobileVal}
+        placeholder="10-digit mobile"
+        onChange={(e) =>
+          setEditingMobile((prev) => ({ ...prev, [t.id]: e.target.value }))
+        }
+        onBlur={() => {
+          if (editingMobile[t.id] !== undefined && editingMobile[t.id] !== t.mobile) {
+            handlePatchTeacher(t.id, { mobile: editingMobile[t.id] }, 'Mobile saved');
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+        className={`w-full md:w-36 px-2.5 py-1.5 rounded-lg border font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 ${
+          mobileWarn
+            ? 'border-amber-300 bg-amber-50/70 text-amber-900'
+            : 'border-slate-200 bg-white text-slate-800'
+        }`}
+      />
+      {mobileWarn && (
+        <div className="flex items-center gap-1 text-[10px] text-amber-700 font-medium">
+          <AlertTriangle className="w-3 h-3 shrink-0" />
+          {mobileVal.replace(/\D/g, '').length === 0 ? 'Missing mobile' : 'Verify 10 digits'}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderTetStatusButtons = (t: Teacher) => (
+    <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
+      {(['Passed', 'Not Passed', 'Exempted'] as const).map((opt) => {
+        const active = t.tetPassedStatus === opt;
+        const activeStyle =
+          opt === 'Passed'
+            ? 'bg-emerald-600 text-white shadow-2xs'
+            : opt === 'Not Passed'
+            ? 'bg-rose-600 text-white shadow-2xs'
+            : 'bg-amber-500 text-slate-950 shadow-2xs';
+        return (
+          <button
+            key={opt}
+            type="button"
+            disabled={isLocked || savingId === t.id}
+            onClick={() =>
+              handlePatchTeacher(
+                t.id,
+                {
+                  tetPassedStatus: active ? '' : opt,
+                },
+                `${t.name}: ${active ? 'Cleared' : opt}`
+              )
+            }
+            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
+              active
+                ? activeStyle
+                : 'text-slate-600 hover:bg-white hover:text-slate-900'
+            }`}
+          >
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderAppliedStatusButtons = (t: Teacher, needsApplied: boolean) => (
+    <div className="space-y-1">
+      <div
+        className={`inline-flex flex-wrap rounded-lg border p-0.5 gap-0.5 ${
+          needsApplied ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-slate-50'
+        }`}
+      >
+        {(['Applied', 'Not Applied', 'N/A'] as const).map((opt) => {
+          const active = t.appliedStatus === opt;
+          const activeStyle =
+            opt === 'Applied'
+              ? 'bg-sky-600 text-white shadow-2xs'
+              : opt === 'Not Applied'
+              ? 'bg-rose-700 text-white shadow-2xs'
+              : 'bg-slate-600 text-white shadow-2xs';
+          return (
+            <button
+              key={opt}
+              type="button"
+              disabled={isLocked || savingId === t.id}
+              onClick={() =>
+                handlePatchTeacher(
+                  t.id,
+                  { appliedStatus: active ? '' : opt },
+                  `${t.name}: Applied Status = ${active ? 'Cleared' : opt}`
+                )
+              }
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
+                active
+                  ? activeStyle
+                  : 'text-slate-600 hover:bg-white hover:text-slate-900'
+              }`}
+            >
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+      {needsApplied && (
+        <div className="text-[10px] font-semibold text-amber-700">
+          Select Applied or Not Applied
+        </div>
+      )}
+    </div>
+  );
+
+  const renderRemarksAndToggle = (t: Teacher) => (
+    <div className="flex items-center gap-1.5">
+      <input
+        type="text"
+        disabled={isLocked}
+        value={editingRemarks[t.id] ?? t.tetRemarks}
+        placeholder="Optional note / App No."
+        onChange={(e) =>
+          setEditingRemarks((prev) => ({ ...prev, [t.id]: e.target.value }))
+        }
+        onBlur={() => {
+          if (
+            editingRemarks[t.id] !== undefined &&
+            editingRemarks[t.id] !== t.tetRemarks
+          ) {
+            handlePatchTeacher(
+              t.id,
+              { tetRemarks: editingRemarks[t.id] },
+              'Remark saved'
+            );
+          }
+        }}
+        className="flex-1 md:flex-none md:w-32 px-2.5 py-1.5 md:px-2 md:py-1 rounded-lg border border-slate-200 text-xs md:text-[11px] bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30"
+      />
+      {!isLocked && (
+        <button
+          type="button"
+          title={
+            t.isActive
+              ? 'Mark Retired / Transferred Out'
+              : 'Restore to Active Roll'
+          }
+          onClick={() =>
+            handlePatchTeacher(
+              t.id,
+              { isActive: !t.isActive },
+              t.isActive ? 'Marked inactive' : 'Restored to active roll'
+            )
+          }
+          className={`p-1.5 rounded-lg border cursor-pointer shrink-0 ${
+            t.isActive
+              ? 'border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200'
+              : 'border-emerald-200 text-emerald-700 bg-emerald-50'
+          }`}
+        >
+          {t.isActive ? (
+            <UserMinus className="w-3.5 h-3.5" />
+          ) : (
+            <RotateCcw className="w-3.5 h-3.5" />
+          )}
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen overflow-x-clip bg-slate-50">
       {/* Top Navbar */}
-      <header className="bg-[#0F2942] text-white shadow-sm sticky top-0 z-30 no-print">
+      <header className="bg-[#0F2942] text-white shadow-sm md:sticky md:top-0 z-30 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base sm:text-lg font-bold tracking-tight">
                 {school?.name || user.displayName}
@@ -333,7 +507,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {school?.isLocked ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 text-xs font-semibold border border-amber-400/30">
                 <Lock className="w-3.5 h-3.5" /> Locked by DEO
@@ -359,7 +533,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 text-xs font-semibold cursor-pointer ml-auto sm:ml-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -368,11 +542,11 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            {toast}
+          <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{toast}</span>
           </div>
         )}
 
@@ -447,10 +621,10 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
         )}
 
         {/* Toolbar & Actions */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-              <div className="relative flex-1 max-w-xs">
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <div className="relative w-full sm:flex-1 sm:max-w-xs">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -465,7 +639,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 aria-label="Filter by TET Status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-700 font-medium"
+                className="flex-1 sm:flex-none px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-700 font-medium"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="PENDING">Pending Entry Only</option>
@@ -479,7 +653,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               <button
                 type="button"
                 onClick={() => setShowInactive((v) => !v)}
-                className={`px-3 py-2 text-xs rounded-lg border font-medium cursor-pointer ${
+                className={`px-3 py-2 text-xs rounded-lg border font-medium cursor-pointer whitespace-nowrap ${
                   showInactive
                     ? 'bg-slate-800 text-white border-slate-800'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
@@ -489,12 +663,12 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
               {!isLocked && (
                 <button
                   type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Add Teacher
@@ -504,7 +678,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               <button
                 type="button"
                 onClick={openReportPreview}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0F2942]/30 bg-sky-50 hover:bg-sky-100 text-[#0F2942] text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#0F2942]/30 bg-sky-50 hover:bg-sky-100 text-[#0F2942] text-xs font-semibold cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" />
                 Preview Report Format
@@ -515,7 +689,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                   <button
                     type="button"
                     onClick={handleReopen}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Reopen Editing
@@ -525,7 +699,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                     type="button"
                     disabled={submitting}
                     onClick={handleSubmitToDeo}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-60 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     {submitting ? 'Submitting...' : 'Submit Report to DEO'}
@@ -535,7 +709,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
           </div>
 
           {/* Cadre Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 overflow-x-auto no-scrollbar pb-0.5">
             {CADRE_TABS.map((cadre) => {
               const count =
                 cadre === 'ALL'
@@ -548,7 +722,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                   key={cadre}
                   type="button"
                   onClick={() => setCadreFilter(cadre)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                     cadreFilter === cadre
                       ? 'bg-[#0F2942] text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -563,11 +737,11 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
 
         {/* Bulk Action Bar */}
         {!isLocked && selectedIds.size > 0 && (
-          <div className="bg-[#0F2942] text-white rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div className="bg-[#0F2942] text-white rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md">
             <div className="text-xs font-semibold">
               {selectedIds.size} teacher{selectedIds.size > 1 ? 's' : ''} selected
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleBulkUpdate('Passed', 'N/A')}
@@ -599,7 +773,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
-                className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer"
+                className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer"
               >
                 Clear
               </button>
@@ -607,8 +781,115 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
           </div>
         )}
 
-        {/* Teachers Table */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        {/* Teachers Mobile Cards (< md) & Desktop Table (>= md) */}
+        <div className="md:hidden space-y-3">
+          {!isLocked && filteredTeachers.length > 0 && (
+            <div className="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs">
+              <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="Select all visible teachers (mobile)"
+                  checked={
+                    filteredTeachers.length > 0 &&
+                    filteredTeachers.every((t) => selectedIds.has(t.id))
+                  }
+                  onChange={toggleSelectAllVisible}
+                  className="rounded border-slate-300"
+                />
+                Select All ({filteredTeachers.length})
+              </label>
+              <span className="text-slate-500">{selectedIds.size} selected</span>
+            </div>
+          )}
+
+          {filteredTeachers.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 py-10 px-4 text-center text-xs text-slate-500">
+              No teachers found matching the current filter.
+            </div>
+          ) : (
+            filteredTeachers.map((t, idx) => {
+              const mobileVal = editingMobile[t.id] ?? t.mobile;
+              const cleanDigits = mobileVal.replace(/\D/g, '');
+              const mobileWarn =
+                cleanDigits.length === 0 || (cleanDigits.length !== 10 && !mobileVal.includes('/'));
+              const needsApplied =
+                t.tetPassedStatus === 'Not Passed' &&
+                t.appliedStatus !== 'Applied' &&
+                t.appliedStatus !== 'Not Applied';
+
+              return (
+                <div
+                  key={t.id}
+                  className={`bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3 ${
+                    !t.tetPassedStatus ? 'ring-1 ring-amber-200/80 bg-amber-50/15' : ''
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {!isLocked && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${t.name}`}
+                          checked={selectedIds.has(t.id)}
+                          onChange={(e) => {
+                            const next = new Set(selectedIds);
+                            if (e.target.checked) next.add(t.id);
+                            else next.delete(t.id);
+                            setSelectedIds(next);
+                          }}
+                          className="rounded border-slate-300 mt-1 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs text-slate-900">
+                          <span className="text-slate-400 mr-1.5">#{idx + 1}</span>
+                          {t.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">
+                            {t.cadre}
+                          </span>
+                          {t.designation && (
+                            <span className="text-[11px] text-slate-500">{t.designation}</span>
+                          )}
+                          {t.mainSubject && (
+                            <span className="text-[11px] text-slate-500">• {t.mainSubject}</span>
+                          )}
+                        </div>
+                        {t.sheetRemarks && (
+                          <div className="mt-1.5 text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-block">
+                            Sheet note: {t.sheetRemarks}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-slate-100 text-xs">
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">Mobile No.</div>
+                      {renderMobileField(t, mobileVal, mobileWarn)}
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">TET Passed Status</div>
+                      {renderTetStatusButtons(t)}
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">Applied Status</div>
+                      {renderAppliedStatusButtons(t, needsApplied)}
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">Remarks / Roll</div>
+                      {renderRemarksAndToggle(t)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -700,178 +981,19 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="space-y-1">
-                            <input
-                              type="text"
-                              disabled={isLocked}
-                              value={mobileVal}
-                              placeholder="10-digit mobile"
-                              onChange={(e) =>
-                                setEditingMobile((prev) => ({ ...prev, [t.id]: e.target.value }))
-                              }
-                              onBlur={() => {
-                                if (editingMobile[t.id] !== undefined && editingMobile[t.id] !== t.mobile) {
-                                  handlePatchTeacher(t.id, { mobile: editingMobile[t.id] }, 'Mobile saved');
-                                }
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  (e.target as HTMLInputElement).blur();
-                                }
-                              }}
-                              className={`w-36 px-2 py-1.5 rounded-lg border font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 ${
-                                mobileWarn
-                                  ? 'border-amber-300 bg-amber-50/70 text-amber-900'
-                                  : 'border-slate-200 bg-white text-slate-800'
-                              }`}
-                            />
-                            {mobileWarn && (
-                              <div className="flex items-center gap-1 text-[10px] text-amber-700 font-medium">
-                                <AlertTriangle className="w-3 h-3" />
-                                {cleanDigits.length === 0 ? 'Missing mobile' : 'Verify 10 digits'}
-                              </div>
-                            )}
-                          </div>
+                          {renderMobileField(t, mobileVal, mobileWarn)}
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
-                            {(['Passed', 'Not Passed', 'Exempted'] as const).map((opt) => {
-                              const active = t.tetPassedStatus === opt;
-                              const activeStyle =
-                                opt === 'Passed'
-                                  ? 'bg-emerald-600 text-white shadow-2xs'
-                                  : opt === 'Not Passed'
-                                  ? 'bg-rose-600 text-white shadow-2xs'
-                                  : 'bg-amber-500 text-slate-950 shadow-2xs';
-                              return (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  disabled={isLocked || savingId === t.id}
-                                  onClick={() =>
-                                    handlePatchTeacher(
-                                      t.id,
-                                      {
-                                        tetPassedStatus: active ? '' : opt,
-                                      },
-                                      `${t.name}: ${active ? 'Cleared' : opt}`
-                                    )
-                                  }
-                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
-                                    active
-                                      ? activeStyle
-                                      : 'text-slate-600 hover:bg-white hover:text-slate-900'
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          {renderTetStatusButtons(t)}
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="space-y-1">
-                            <div
-                              className={`inline-flex rounded-lg border p-0.5 gap-0.5 ${
-                                needsApplied
-                                  ? 'border-amber-400 bg-amber-50'
-                                  : 'border-slate-200 bg-slate-50'
-                              }`}
-                            >
-                              {(['Applied', 'Not Applied', 'N/A'] as const).map((opt) => {
-                                const active = t.appliedStatus === opt;
-                                const activeStyle =
-                                  opt === 'Applied'
-                                    ? 'bg-sky-600 text-white shadow-2xs'
-                                    : opt === 'Not Applied'
-                                    ? 'bg-rose-700 text-white shadow-2xs'
-                                    : 'bg-slate-600 text-white shadow-2xs';
-                                return (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    disabled={isLocked || savingId === t.id}
-                                    onClick={() =>
-                                      handlePatchTeacher(
-                                        t.id,
-                                        { appliedStatus: active ? '' : opt },
-                                        `${t.name}: Applied Status = ${active ? 'Cleared' : opt}`
-                                      )
-                                    }
-                                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
-                                      active
-                                        ? activeStyle
-                                        : 'text-slate-600 hover:bg-white hover:text-slate-900'
-                                    }`}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {needsApplied && (
-                              <div className="text-[10px] font-semibold text-amber-700">
-                                Select Applied or Not Applied
-                              </div>
-                            )}
-                          </div>
+                          {renderAppliedStatusButtons(t, needsApplied)}
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              disabled={isLocked}
-                              value={editingRemarks[t.id] ?? t.tetRemarks}
-                              placeholder="Optional note / App No."
-                              onChange={(e) =>
-                                setEditingRemarks((prev) => ({ ...prev, [t.id]: e.target.value }))
-                              }
-                              onBlur={() => {
-                                if (
-                                  editingRemarks[t.id] !== undefined &&
-                                  editingRemarks[t.id] !== t.tetRemarks
-                                ) {
-                                  handlePatchTeacher(
-                                    t.id,
-                                    { tetRemarks: editingRemarks[t.id] },
-                                    'Remark saved'
-                                  );
-                                }
-                              }}
-                              className="w-32 px-2 py-1 rounded-lg border border-slate-200 text-[11px] bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30"
-                            />
-                            {!isLocked && (
-                              <button
-                                type="button"
-                                title={
-                                  t.isActive
-                                    ? 'Mark Retired / Transferred Out'
-                                    : 'Restore to Active Roll'
-                                }
-                                onClick={() =>
-                                  handlePatchTeacher(
-                                    t.id,
-                                    { isActive: !t.isActive },
-                                    t.isActive ? 'Marked inactive' : 'Restored to active roll'
-                                  )
-                                }
-                                className={`p-1.5 rounded-lg border cursor-pointer ${
-                                  t.isActive
-                                    ? 'border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200'
-                                    : 'border-emerald-200 text-emerald-700 bg-emerald-50'
-                                }`}
-                              >
-                                {t.isActive ? (
-                                  <UserMinus className="w-3.5 h-3.5" />
-                                ) : (
-                                  <RotateCcw className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-                            )}
-                          </div>
+                          {renderRemarksAndToggle(t)}
                         </td>
                       </tr>
                     );
@@ -886,7 +1008,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
       {/* Add Teacher Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
               <div className="flex items-center gap-2 font-semibold text-slate-900 text-sm">
                 <Plus className="w-4 h-4 text-[#0F2942]" />
@@ -915,7 +1037,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Cadre</label>
                   <select
@@ -943,7 +1065,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Designation</label>
                   <input
@@ -965,7 +1087,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     TET Passed Status

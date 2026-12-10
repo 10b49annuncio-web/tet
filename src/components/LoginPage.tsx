@@ -37,43 +37,43 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#0F2942] to-slate-900 flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+    <div className="min-h-screen overflow-x-clip bg-gradient-to-br from-slate-900 via-[#0F2942] to-slate-900 flex flex-col justify-center py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
         {/* Left Branding Panel */}
-        <div className="lg:col-span-6 text-white space-y-6">
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-semibold tracking-wider uppercase">
-            <GraduationCap className="w-4 h-4" />
-            Government Schools Portal • EBS 2026–2027
+        <div className="lg:col-span-6 text-white space-y-4 sm:space-y-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-amber-300 text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
+            <GraduationCap className="w-4 h-4 shrink-0" />
+            <span>Government Schools Portal • EBS 2026–2027</span>
           </div>
 
-          <div className="space-y-2">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <div className="space-y-1.5 sm:space-y-2">
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
               TET Information System
             </h1>
-            <p className="text-base sm:text-lg text-sky-200 font-medium">
+            <p className="text-sm sm:text-lg text-sky-200 font-medium">
               District Educational Office, Marthandam (Secondary)
             </p>
           </div>
 
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
             Centralized portal pre-loaded from the Government Consolidation Workbook for collecting
             teacher-wise <span className="text-white font-medium">TET Passed Status</span> and{' '}
             <span className="text-white font-medium">TET Applied Status</span> across all 63
             Government High &amp; Higher Secondary Schools in Marthandam Educational District.
           </p>
 
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            <div className="rounded-xl bg-white/10 border border-white/10 p-3.5">
-              <div className="text-2xl font-bold text-white">63</div>
-              <div className="text-xs text-sky-200 mt-0.5">Govt Schools</div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1 sm:pt-2">
+            <div className="rounded-xl bg-white/10 border border-white/10 p-2.5 sm:p-3.5">
+              <div className="text-xl sm:text-2xl font-bold text-white">63</div>
+              <div className="text-[11px] sm:text-xs text-sky-200 mt-0.5 leading-tight">Govt Schools</div>
             </div>
-            <div className="rounded-xl bg-white/10 border border-white/10 p-3.5">
-              <div className="text-2xl font-bold text-white">5</div>
-              <div className="text-xs text-sky-200 mt-0.5">Education Blocks</div>
+            <div className="rounded-xl bg-white/10 border border-white/10 p-2.5 sm:p-3.5">
+              <div className="text-xl sm:text-2xl font-bold text-white">5</div>
+              <div className="text-[11px] sm:text-xs text-sky-200 mt-0.5 leading-tight">Education Blocks</div>
             </div>
-            <div className="rounded-xl bg-white/10 border border-white/10 p-3.5">
-              <div className="text-2xl font-bold text-white">817</div>
-              <div className="text-xs text-sky-200 mt-0.5">Teaching Staff</div>
+            <div className="rounded-xl bg-white/10 border border-white/10 p-2.5 sm:p-3.5">
+              <div className="text-xl sm:text-2xl font-bold text-white">817</div>
+              <div className="text-[11px] sm:text-xs text-sky-200 mt-0.5 leading-tight">Teaching Staff</div>
             </div>
           </div>
         </div>
@@ -86,28 +86,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('school')}
-                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${roleTab === 'school'
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3.5 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${roleTab === 'school'
                   ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-4 h-4 shrink-0" />
                 School Login
               </button>
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('admin')}
-                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${roleTab === 'admin'
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3.5 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${roleTab === 'admin'
                   ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-4 h-4 shrink-0" />
                 DEO Admin Login
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
+            <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-4 sm:space-y-5">
               <div>
                 <h2 className="text-xl font-bold text-slate-900">
                   {roleTab === 'school' ? 'School Staff TET Entry' : 'DEO Marthandam Admin Portal'}
