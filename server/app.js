@@ -184,13 +184,24 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
     const { username, password, expectedRole } = req.body || {};
     const cleanUsername = String(username || '').trim();
     const cleanPassword = String(password || '');
+    const udiseOnly = expectedRole === 'school' && !cleanPassword;
 
-    if (!cleanUsername || !cleanPassword) {
+    if (udiseOnly && !/^\d{11}$/.test(cleanUsername)) {
+      return res.status(400).json({ error: 'Enter an 11-digit UDISE code.' });
+    }
+
+    if (!cleanUsername || (!udiseOnly && !cleanPassword)) {
       return res.status(400).json({ error: 'Username / UDISE Code and password are required' });
     }
 
-    const user = await db.users.findOne({ username: cleanUsername }, { collation: usernameCollation });
-    if (!user || !verifyPassword(cleanPassword, user.password_hash)) {
+    const filter = udiseOnly
+      ? { username: cleanUsername, role: 'school', school_udise: cleanUsername }
+      : { username: cleanUsername };
+    const user = await db.users.findOne(filter, { collation: usernameCollation });
+    if (udiseOnly && !user) {
+      return res.status(401).json({ error: 'No school account found for this UDISE code.' });
+    }
+    if (!udiseOnly && (!user || !verifyPassword(cleanPassword, user.password_hash))) {
       return res.status(401).json({ error: 'Invalid credentials. Please check your login ID and password.' });
     }
 

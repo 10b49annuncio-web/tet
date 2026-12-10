@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, GraduationCap, Lock, ShieldCheck, Search, LogIn, Eye, EyeOff } from 'lucide-react';
+import React, { useState } from 'react';
+import { Building2, GraduationCap, Lock, ShieldCheck, LogIn, Eye, EyeOff } from 'lucide-react';
 import { api } from '../api';
-import type { AuthUser, PublicSchool, Role } from '../types';
+import type { AuthUser, Role } from '../types';
 
 interface LoginPageProps {
   onLoginSuccess: (user: AuthUser) => void;
@@ -9,37 +9,11 @@ interface LoginPageProps {
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [roleTab, setRoleTab] = useState<Role>('school');
-  const [schools, setSchools] = useState<PublicSchool[]>([]);
-  const [directoryError, setDirectoryError] = useState('');
-  const [schoolSearch, setSchoolSearch] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    api
-      .getPublicSchools()
-      .then((res) => {
-        setSchools(res.schools);
-        setDirectoryError('');
-      })
-      .catch((err) => {
-        setDirectoryError(err instanceof Error ? err.message : 'Unable to load school directory.');
-      });
-  }, []);
-
-  const filteredSchools = useMemo(() => {
-    const q = schoolSearch.trim().toLowerCase();
-    if (!q) return schools;
-    return schools.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.udiseCode.includes(q) ||
-        s.block.toLowerCase().includes(q)
-    );
-  }, [schools, schoolSearch]);
 
   const handleRoleSwitch = (nextRole: Role) => {
     setRoleTab(nextRole);
@@ -53,7 +27,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     setError('');
     setLoading(true);
     try {
-      const res = await api.login(username.trim(), password, roleTab);
+      const res = await api.login(username.trim(), roleTab === 'school' ? '' : password, roleTab);
       onLoginSuccess(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
@@ -102,17 +76,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <div className="text-xs text-sky-200 mt-0.5">Teaching Staff</div>
             </div>
           </div>
-
-          <div className="rounded-xl bg-slate-950/40 border border-white/10 p-4 text-xs text-slate-300 space-y-1.5">
-            <div className="font-semibold text-amber-300 uppercase tracking-wide">
-              School Login Reference
-            </div>
-            <div>
-              <span className="text-slate-400">School Login:</span> 11-digit UDISE Code (e.g.{' '}
-              <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">3330060****</code>) •
-              Password: <code className="text-white bg-white/10 px-1.5 py-0.5 rounded">school@123</code>
-            </div>
-          </div>
         </div>
 
         {/* Right Login Card */}
@@ -123,11 +86,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('school')}
-                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                  roleTab === 'school'
-                    ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
+                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${roleTab === 'school'
+                  ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
+                  : 'text-slate-500 hover:text-slate-800'
+                  }`}
               >
                 <Building2 className="w-4 h-4" />
                 School Login
@@ -135,11 +97,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="button"
                 onClick={() => handleRoleSwitch('admin')}
-                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                  roleTab === 'admin'
-                    ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
+                className={`flex items-center justify-center gap-2 py-4 px-4 text-sm font-semibold transition-colors cursor-pointer ${roleTab === 'admin'
+                  ? 'bg-white text-[#0F2942] border-b-2 border-[#0F2942]'
+                  : 'text-slate-500 hover:text-slate-800'
+                  }`}
               >
                 <ShieldCheck className="w-4 h-4" />
                 DEO Admin Login
@@ -153,47 +114,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   {roleTab === 'school'
-                    ? 'Select your school or enter your 11-digit UDISE Code to update teacher TET status.'
+                    ? 'Enter your 11-digit UDISE code to update teacher TET status.'
                     : 'Sign in as District Educational Officer / Admin to view consolidated reports.'}
                 </p>
               </div>
-
-              {roleTab === 'school' && directoryError && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-                  School directory unavailable: {directoryError}
-                </div>
-              )}
-
-              {roleTab === 'school' && schools.length > 0 && (
-                <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Quick Find Your School (Optional)
-                  </label>
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={schoolSearch}
-                      onChange={(e) => setSchoolSearch(e.target.value)}
-                      placeholder="Filter by school name, block, or UDISE..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30"
-                    />
-                  </div>
-                  <select
-                    aria-label="Select School"
-                    value={schools.some((s) => s.udiseCode === username) ? username : ''}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 font-medium text-slate-800"
-                  >
-                    <option value="">-- Choose a School ({filteredSchools.length} shown) --</option>
-                    {filteredSchools.map((s) => (
-                      <option key={s.udiseCode} value={s.udiseCode}>
-                        [{s.block}] {s.name} ({s.udiseCode})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -204,35 +128,39 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={roleTab === 'school' ? 'e.g. 33300600708' : 'Enter admin username'}
+                  inputMode={roleTab === 'school' ? 'numeric' : undefined}
+                  pattern={roleTab === 'school' ? '[0-9]{11}' : undefined}
+                  placeholder={roleTab === 'school' ? 'Enter 11-digit UDISE code' : 'Enter admin username'}
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 focus:border-[#0F2942] font-mono"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password"
-                    className="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 focus:border-[#0F2942]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              {roleTab === 'admin' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter password"
+                      className="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F2942]/30 focus:border-[#0F2942]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
