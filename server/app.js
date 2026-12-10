@@ -821,7 +821,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
           'Sl.No.',
           'Block',
           'UDISE Code',
-          'School Name',
+          'School',
           'Cadre',
           'Designation',
           'Name of the Teacher',
@@ -865,7 +865,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Consolidated');
     } else {
-      // Exact TET Information Format stacked per school (or single school)
+      // TET Information Format stacked per school (or single school)
       const aoa = [
         ['TET INFORMATION SYSTEM'],
         ['DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)'],
@@ -873,9 +873,9 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       ];
       for (const sc of report.schools) {
         aoa.push([`School Name : ${sc.name}`]);
-        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status']);
+        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status', 'School']);
         if (sc.teachers.length === 0) {
-          aoa.push(['', 'No matching teachers', '', '', '']);
+          aoa.push(['', 'No matching teachers', '', '', '', '']);
         } else {
           for (const t of sc.teachers) {
             aoa.push([
@@ -884,6 +884,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
               t.mobile || '',
               t.tetPassedStatus || '',
               t.appliedStatus || '',
+              sc.name,
             ]);
           }
         }
@@ -891,10 +892,10 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
       ];
-      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 18 }];
+      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 32 }];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Information');
     }
 
