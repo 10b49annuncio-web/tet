@@ -773,7 +773,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
 
                 {reportScope === 'all' && (
                   <div className="sm:col-span-2 flex items-end pb-2 text-slate-500">
-                    Showing all schools with matching teachers (one page per school on print/PDF).
+                    Showing all schools in a combined table with School Name column.
                   </div>
                 )}
 

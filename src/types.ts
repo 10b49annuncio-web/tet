@@ -146,6 +146,7 @@ export interface TetReportPayload {
   title: string;
   subtitle: string;
   generatedAt: string;
+  isAllSchoolsReport?: boolean;
   schools: ReportSchoolBlock[];
 }
 

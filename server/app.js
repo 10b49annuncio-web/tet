@@ -789,10 +789,13 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       })
       .filter((s) => udise !== 'ALL' || s.teachers.length > 0);
 
+    const isAllSchoolsReport = udise === 'ALL' && (!block || block === 'ALL');
+
     return {
       title: 'TET INFORMATION SYSTEM',
       subtitle: 'DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)',
       generatedAt: nowIso(),
+      isAllSchoolsReport,
       schools: reportSchools,
     };
   }
@@ -821,7 +824,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
           'Sl.No.',
           'Block',
           'UDISE Code',
-          'School',
+          'School Name',
           'Cadre',
           'Designation',
           'Name of the Teacher',
@@ -864,8 +867,39 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
         { wch: 24 },
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Consolidated');
+    } else if (report.isAllSchoolsReport) {
+      // All-schools combined TET Information sheet with School Name column and no top school banner
+      const aoa = [
+        ['TET INFORMATION SYSTEM'],
+        ['DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)'],
+        [],
+        ['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status', 'School Name'],
+      ];
+      let sl = 1;
+      for (const sc of report.schools) {
+        for (const t of sc.teachers) {
+          aoa.push([
+            sl++,
+            t.name,
+            t.mobile || '',
+            t.tetPassedStatus || '',
+            t.appliedStatus || '',
+            sc.name,
+          ]);
+        }
+      }
+      if (sl === 1) {
+        aoa.push(['', 'No matching teachers', '', '', '', '']);
+      }
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+      ];
+      ws['!cols'] = [{ wch: 9 }, { wch: 32 }, { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 34 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'TET Information');
     } else {
-      // TET Information Format stacked per school (or single school)
+      // TET Information Format stacked per school (single school or block proforma)
       const aoa = [
         ['TET INFORMATION SYSTEM'],
         ['DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)'],
@@ -873,9 +907,9 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       ];
       for (const sc of report.schools) {
         aoa.push([`School Name : ${sc.name}`]);
-        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status', 'School']);
+        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status']);
         if (sc.teachers.length === 0) {
-          aoa.push(['', 'No matching teachers', '', '', '', '']);
+          aoa.push(['', 'No matching teachers', '', '', '']);
         } else {
           for (const t of sc.teachers) {
             aoa.push([
@@ -884,7 +918,6 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
               t.mobile || '',
               t.tetPassedStatus || '',
               t.appliedStatus || '',
-              sc.name,
             ]);
           }
         }
@@ -892,10 +925,10 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
       ];
-      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 32 }];
+      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 18 }];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Information');
     }
 
