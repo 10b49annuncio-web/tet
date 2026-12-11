@@ -351,7 +351,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
     <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
       {([
         {
-          label: 'Applied December 2026',
+          label: 'Applied',
           tetPassedStatus: 'Not Passed',
           appliedStatus: 'Applied',
           activeStyle: 'bg-emerald-600 text-white shadow-2xs',
