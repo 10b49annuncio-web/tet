@@ -347,28 +347,45 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
     </div>
   );
 
-  const renderTetStatusButtons = (t: Teacher) => (
+  const renderDecemberStatusButtons = (t: Teacher) => (
     <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
-      {(['Passed', 'Not Passed', 'Exempted'] as const).map((opt) => {
-        const active = t.tetPassedStatus === opt;
-        const activeStyle =
-          opt === 'Passed'
-            ? 'bg-emerald-600 text-white shadow-2xs'
-            : opt === 'Not Passed'
-            ? 'bg-rose-600 text-white shadow-2xs'
-            : 'bg-amber-500 text-slate-950 shadow-2xs';
+      {([
+        {
+          label: 'Applied December 2026',
+          tetPassedStatus: 'Not Passed',
+          appliedStatus: 'Applied',
+          activeStyle: 'bg-emerald-600 text-white shadow-2xs',
+        },
+        {
+          label: 'Not Applied',
+          tetPassedStatus: 'Not Passed',
+          appliedStatus: 'Not Applied',
+          activeStyle: 'bg-rose-600 text-white shadow-2xs',
+        },
+        {
+          label: 'Exempted',
+          tetPassedStatus: 'Exempted',
+          appliedStatus: 'N/A',
+          activeStyle: 'bg-amber-500 text-slate-950 shadow-2xs',
+        },
+      ] as const).map(({ label, tetPassedStatus, appliedStatus, activeStyle }) => {
+        const active =
+          t.tetPassedStatus === tetPassedStatus &&
+          (tetPassedStatus === 'Exempted' || t.appliedStatus === appliedStatus);
         return (
           <button
-            key={opt}
+            key={label}
             type="button"
+            aria-pressed={active}
             disabled={isLocked || savingId === t.id}
             onClick={() =>
               handlePatchTeacher(
                 t.id,
                 {
-                  tetPassedStatus: active ? '' : opt,
+                  tetPassedStatus: active ? '' : tetPassedStatus,
+                  appliedStatus: active ? '' : appliedStatus,
                 },
-                `${t.name}: ${active ? 'Cleared' : opt}`
+                `${t.name}: ${active ? 'Cleared' : label}`
               )
             }
             className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
@@ -377,7 +394,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 : 'text-slate-600 hover:bg-white hover:text-slate-900'
             }`}
           >
-            {opt}
+            {label}
           </button>
         );
       })}
@@ -821,8 +838,8 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                       {renderMobileField(t, mobileVal, mobileWarn)}
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-slate-500 mb-1">TET Passed Status</div>
-                      {renderTetStatusButtons(t)}
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">TET Applied Status December 2026</div>
+                      {renderDecemberStatusButtons(t)}
                     </div>
                     <div>
                       <div className="text-[11px] font-semibold text-slate-500 mb-1">Remarks / Roll</div>
@@ -857,7 +874,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                   <th className="py-3 px-3 w-12 text-center">Sl.</th>
                   <th className="py-3 px-3 min-w-[210px]">Name of the Teacher</th>
                   <th className="py-3 px-3 min-w-[140px]">Mobile No.</th>
-                  <th className="py-3 px-3 min-w-[250px]">TET Passed Status</th>
+                  <th className="py-3 px-3 min-w-[280px]">TET Applied Status December 2026</th>
                   <th className="py-3 px-3 min-w-[160px]">Remarks / Roll</th>
                 </tr>
               </thead>
@@ -926,7 +943,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                         </td>
 
                         <td className="py-2.5 px-3">
-                          {renderTetStatusButtons(t)}
+                          {renderDecemberStatusButtons(t)}
                         </td>
 
                         <td className="py-2.5 px-3">
