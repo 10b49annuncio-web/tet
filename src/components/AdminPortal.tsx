@@ -1,3 +1,4 @@
+import { getTetApplicationFields, getTetApplicationStatus, TET_APPLICATION_HEADING, TET_APPLICATION_OPTIONS } from '../tetApplicationStatus.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -21,12 +22,10 @@ import {
 import { api } from '../api';
 import type {
   AdminOverviewResponse,
-  AppliedStatus,
   AuthUser,
   School,
   SchoolStats,
   Teacher,
-  TetPassedStatus,
   TetReportPayload,
 } from '../types';
 import { downloadTetReportPdf } from '../utils/pdfExport';
@@ -258,7 +257,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
   };
 
   const exportExcelUrl = (mode: 'format' | 'consolidated') => {
-    const qs = new URLSearchParams({ ...reportParams, mode }).toString();
+    const qs = new URLSearchParams({ ...reportParams, mode, blankPending: String(blankPending) }).toString();
     return `/api/admin/export-excel?${qs}`;
   };
 
@@ -369,7 +368,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
         {activeTab === 'overview' && overview && (
           <div className="space-y-6">
             {/* District KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="text-xs font-medium text-slate-500">Schools Submitted</div>
                 <div className="text-2xl font-bold text-[#0F2942] mt-1">
@@ -390,20 +389,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-emerald-200 p-4 shadow-2xs">
-                <div className="text-xs font-medium text-emerald-700">TET Passed</div>
-                <div className="text-2xl font-bold text-emerald-700 mt-1">
-                  {overview.summary.passed}
-                </div>
-                <div className="text-[11px] text-emerald-600 mt-1">Qualified teachers</div>
-              </div>
 
               <div className="bg-white rounded-xl border border-sky-200 p-4 shadow-2xs">
-                <div className="text-xs font-medium text-sky-700">Not Passed (Applied)</div>
+                <div className="text-xs font-medium text-sky-700">Applied</div>
                 <div className="text-2xl font-bold text-sky-700 mt-1">
                   {overview.summary.notPassedApplied}
                 </div>
-                <div className="text-[11px] text-sky-600 mt-1">Applied for TET</div>
+                <div className="text-[11px] text-sky-600 mt-1">December 2026</div>
               </div>
 
               <div className="bg-white rounded-xl border border-rose-200 p-4 shadow-2xs">
@@ -411,13 +403,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 <div className="text-2xl font-bold text-rose-700 mt-1">
                   {overview.summary.notPassedNotApplied}
                 </div>
-                <div className="text-[11px] text-rose-600 mt-1">Not Passed &amp; Not Applied</div>
+                <div className="text-[11px] text-rose-600 mt-1">December 2026</div>
               </div>
 
               <div className="bg-white rounded-xl border border-amber-200 p-4 shadow-2xs">
                 <div className="text-xs font-medium text-amber-700">Exempted / Pending</div>
                 <div className="text-2xl font-bold text-amber-700 mt-1">
-                  {overview.summary.exempted} / {overview.summary.pendingTet}
+                  {overview.summary.exempted} / {overview.summary.totalActive - overview.summary.completedCount}
                 </div>
                 <div className="text-[11px] text-amber-700 mt-1">Exempted • Pending entry</div>
               </div>
@@ -448,7 +440,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                         <th className="py-2.5 px-3">Block</th>
                         <th className="py-2.5 px-3 text-center">Schools</th>
                         <th className="py-2.5 px-3 text-center">Teachers</th>
-                        <th className="py-2.5 px-3 text-center text-emerald-700">Passed</th>
+                        <th className="py-2.5 px-3 text-center text-amber-700">Exempted</th>
                         <th className="py-2.5 px-3 text-center text-sky-700">Applied</th>
                         <th className="py-2.5 px-3 text-center text-rose-700">Not Applied</th>
                         <th className="py-2.5 px-3 text-center">Pending</th>
@@ -462,8 +454,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                             {b.submittedSchools}/{b.schoolsCount}
                           </td>
                           <td className="py-2.5 px-3 text-center font-medium">{b.totalActive}</td>
-                          <td className="py-2.5 px-3 text-center font-semibold text-emerald-700">
-                            {b.passed}
+                          <td className="py-2.5 px-3 text-center font-semibold text-amber-700">
+                            {b.exempted}
                           </td>
                           <td className="py-2.5 px-3 text-center font-semibold text-sky-700">
                             {b.notPassedApplied}
@@ -471,7 +463,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                           <td className="py-2.5 px-3 text-center font-semibold text-rose-700">
                             {b.notPassedNotApplied}
                           </td>
-                          <td className="py-2.5 px-3 text-center text-slate-500">{b.pendingTet}</td>
+                          <td className="py-2.5 px-3 text-center text-slate-500">{b.totalActive - b.completedCount}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -491,7 +483,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                       <tr className="border-b border-slate-200 text-[11px] text-slate-500 bg-slate-50/50">
                         <th className="py-2.5 px-3">Cadre</th>
                         <th className="py-2.5 px-3 text-center">Active</th>
-                        <th className="py-2.5 px-3 text-center text-emerald-700">Passed</th>
                         <th className="py-2.5 px-3 text-center text-sky-700">Applied</th>
                         <th className="py-2.5 px-3 text-center text-rose-700">Not Applied</th>
                         <th className="py-2.5 px-3 text-center text-amber-700">Exempted</th>
@@ -503,9 +494,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                         <tr key={c.cadre} className="hover:bg-slate-50">
                           <td className="py-2.5 px-3 font-semibold text-slate-900">{c.cadre}</td>
                           <td className="py-2.5 px-3 text-center font-medium">{c.totalActive}</td>
-                          <td className="py-2.5 px-3 text-center font-semibold text-emerald-700">
-                            {c.passed}
-                          </td>
                           <td className="py-2.5 px-3 text-center font-semibold text-sky-700">
                             {c.notPassedApplied}
                           </td>
@@ -515,7 +503,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                           <td className="py-2.5 px-3 text-center font-semibold text-amber-700">
                             {c.exempted}
                           </td>
-                          <td className="py-2.5 px-3 text-center text-slate-500">{c.pendingTet}</td>
+                          <td className="py-2.5 px-3 text-center text-slate-500">{c.totalActive - c.completedCount}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -582,7 +570,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                       <th className="py-2.5 px-3">UDISE &amp; School Name</th>
                       <th className="py-2.5 px-3">Block</th>
                       <th className="py-2.5 px-3 text-center">Updated</th>
-                      <th className="py-2.5 px-3 text-center">Passed</th>
+                      <th className="py-2.5 px-3 text-center">Exempted</th>
                       <th className="py-2.5 px-3 text-center">Applied</th>
                       <th className="py-2.5 px-3 text-center">Not Applied</th>
                       <th className="py-2.5 px-3 text-center">Status</th>
@@ -603,8 +591,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                         <td className="py-2.5 px-3 text-center font-semibold">
                           {s.stats.completedCount}/{s.stats.totalActive}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-semibold text-emerald-700">
-                          {s.stats.passed}
+                        <td className="py-2.5 px-3 text-center font-semibold text-amber-700">
+                          {s.stats.exempted}
                         </td>
                         <td className="py-2.5 px-3 text-center font-semibold text-sky-700">
                           {s.stats.notPassedApplied}
@@ -796,18 +784,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">TET / Applied Filter</label>
+                  <label className="block font-semibold text-slate-700 mb-1">{TET_APPLICATION_HEADING}</label>
                   <select
                     value={reportStatus}
                     onChange={(e) => setReportStatus(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                   >
                     <option value="ALL">All Statuses</option>
-                    <option value="Passed">TET Passed Only</option>
-                    <option value="Not Passed">Not Passed (All)</option>
-                    <option value="Applied">Not Passed &amp; Applied</option>
-                    <option value="Not Applied">Not Passed &amp; Not Applied</option>
-                    <option value="Exempted">Exempted Only</option>
+                    {TET_APPLICATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                     <option value="Pending">Pending Update Only</option>
                   </select>
                 </div>
@@ -919,7 +903,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                   Completed: <strong>{editorStats.completedCount}</strong>
                 </span>
                 <span className="text-emerald-700">
-                  Passed: <strong>{editorStats.passed}</strong>
+                  Exempted: <strong>{editorStats.exempted}</strong>
                 </span>
                 <span className="text-sky-700">
                   Applied: <strong>{editorStats.notPassedApplied}</strong>
@@ -941,8 +925,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                         <th className="py-2.5 px-3 w-10 text-center">Sl.</th>
                         <th className="py-2.5 px-3">Teacher Name &amp; Cadre</th>
                         <th className="py-2.5 px-3">Mobile No.</th>
-                        <th className="py-2.5 px-3">TET Passed Status</th>
-                        <th className="py-2.5 px-3">Applied Status</th>
+                        <th className="py-2.5 px-3">{TET_APPLICATION_HEADING}</th>
                         <th className="py-2.5 px-3 text-center">Active</th>
                       </tr>
                     </thead>
@@ -970,34 +953,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                           </td>
                           <td className="py-2.5 px-3">
                             <select
-                              value={t.tetPassedStatus}
+                              aria-label={`${TET_APPLICATION_HEADING} for ${t.name}`}
+                              value={getTetApplicationStatus(t)}
                               onChange={(e) =>
-                                handleAdminTeacherPatch(t.id, {
-                                  tetPassedStatus: e.target.value as TetPassedStatus,
-                                })
+                                handleAdminTeacherPatch(t.id, getTetApplicationFields(e.target.value))
                               }
                               className="px-2.5 py-1 border border-slate-300 rounded-lg bg-white text-xs font-medium"
                             >
                               <option value="">Pending</option>
-                              <option value="Passed">Passed</option>
-                              <option value="Not Passed">Not Passed</option>
-                              <option value="Exempted">Exempted</option>
-                            </select>
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <select
-                              value={t.appliedStatus}
-                              onChange={(e) =>
-                                handleAdminTeacherPatch(t.id, {
-                                  appliedStatus: e.target.value as AppliedStatus,
-                                })
-                              }
-                              className="px-2.5 py-1 border border-slate-300 rounded-lg bg-white text-xs font-medium"
-                            >
-                              <option value="">Pending</option>
-                              <option value="Applied">Applied</option>
-                              <option value="Not Applied">Not Applied</option>
-                              <option value="N/A">N/A</option>
+                              {getTetApplicationStatus(t) === 'Passed' && <option disabled>Passed</option>}
+                              {TET_APPLICATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                             </select>
                           </td>
                           <td className="py-2.5 px-3 text-center">

@@ -1,3 +1,4 @@
+import { getTetApplicationStatus, TET_APPLICATION_HEADING } from '../tetApplicationStatus.js';
 import React from 'react';
 import type { ReportTeacherRow, TetReportPayload } from '../types';
 
@@ -19,33 +20,15 @@ function renderTeacherRow(
   blankForPending: boolean
 ) {
   const { slNo, teacher: row, schoolName } = item;
-  const tetDisplay = row.tetPassedStatus || (blankForPending ? '' : 'Pending');
-  const appliedDisplay =
-    row.appliedStatus ||
-    (blankForPending ? '' : row.tetPassedStatus === 'Not Passed' ? 'Pending' : '');
+  const status = getTetApplicationStatus(row);
 
   return (
     <tr key={row.id}>
       <td className="text-center">{slNo}</td>
       <td className="text-left font-normal">{row.name}</td>
       <td className="text-center">{row.mobile || ''}</td>
-      <td
-        className={`text-center ${
-          !row.tetPassedStatus ? 'text-slate-400 italic' : 'text-black'
-        }`}
-      >
-        {tetDisplay}
-      </td>
-      <td
-        className={`text-center ${
-          row.tetPassedStatus === 'Not Passed' && !row.appliedStatus
-            ? 'text-amber-700 italic'
-            : !row.appliedStatus
-            ? 'text-slate-400 italic'
-            : 'text-black'
-        }`}
-      >
-        {appliedDisplay}
+      <td className={`text-center ${status ? 'text-black' : 'text-slate-400 italic'}`}>
+        {status || (blankForPending ? '' : 'Pending')}
       </td>
       {showSchoolColumn && <td className="text-left font-normal">{schoolName}</td>}
     </tr>
@@ -116,8 +99,7 @@ export const TetReportView: React.FC<TetReportViewProps> = ({ report, blankForPe
                   <th style={{ width: section.showSchoolColumn ? '7%' : '8%' }}>Sl.No.</th>
                   <th style={{ width: section.showSchoolColumn ? '27%' : '38%' }}>Name of the Teacher</th>
                   <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>Mobile No.</th>
-                  <th style={{ width: section.showSchoolColumn ? '14%' : '19%' }}>TET Passed Status</th>
-                  <th style={{ width: section.showSchoolColumn ? '13%' : '16%' }}>Applied Status</th>
+                  <th style={{ width: section.showSchoolColumn ? '27%' : '35%' }}>{TET_APPLICATION_HEADING}</th>
                   {section.showSchoolColumn && <th style={{ width: '25%' }}>School Name</th>}
                 </tr>
               </thead>
@@ -125,7 +107,7 @@ export const TetReportView: React.FC<TetReportViewProps> = ({ report, blankForPe
                 {section.rows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={section.showSchoolColumn ? 6 : 5}
+                      colSpan={section.showSchoolColumn ? 5 : 4}
                       className="text-center py-6 text-slate-500"
                     >
                       No teachers matching selected criteria

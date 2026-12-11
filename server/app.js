@@ -1,3 +1,4 @@
+import { getTetApplicationStatus, TET_APPLICATION_HEADING } from '../src/tetApplicationStatus.js';
 import express from 'express';
 import multer from 'multer';
 import XLSX from 'xlsx';
@@ -477,7 +478,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
 
     if (incomplete.length > 0) {
       return res.status(400).json({
-        error: `Please complete TET Passed Status & Applied Status for all active teachers (${incomplete.length} remaining).`,
+        error: `Please complete ${TET_APPLICATION_HEADING} for all active teachers (${incomplete.length} remaining).`,
         incompleteTeachers: incomplete.slice(0, 10).map((t) => t.name),
       });
     }
@@ -758,7 +759,10 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
           if (status === 'Passed') list = list.filter((t) => t.tet_passed_status === 'Passed');
           else if (status === 'Not Passed') list = list.filter((t) => t.tet_passed_status === 'Not Passed');
           else if (status === 'Exempted') list = list.filter((t) => t.tet_passed_status === 'Exempted');
-          else if (status === 'Pending') list = list.filter((t) => !t.tet_passed_status);
+          else if (status === 'Pending') list = list.filter((t) => !getTetApplicationStatus({
+            tetPassedStatus: t.tet_passed_status,
+            appliedStatus: t.applied_status,
+          }));
           else if (status === 'Applied')
             list = list.filter((t) => t.tet_passed_status === 'Not Passed' && t.applied_status === 'Applied');
           else if (status === 'Not Applied')
@@ -814,6 +818,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
     const report = await buildReportData(req.query);
 
     const wb = XLSX.utils.book_new();
+    const pendingCell = req.query.blankPending === 'true' ? '' : 'Pending';
 
     if (mode === 'consolidated') {
       const aoa = [
@@ -829,8 +834,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
           'Designation',
           'Name of the Teacher',
           'Mobile No.',
-          'TET Passed Status',
-          'Applied Status',
+          TET_APPLICATION_HEADING,
           'Remarks',
         ],
       ];
@@ -846,8 +850,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
             t.designation,
             t.name,
             t.mobile || '',
-            t.tetPassedStatus || 'Pending',
-            t.appliedStatus || (t.tetPassedStatus === 'Not Passed' ? 'Pending' : ''),
+            getTetApplicationStatus(t) || pendingCell,
             t.tetRemarks || '',
           ]);
         }
@@ -862,8 +865,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
         { wch: 18 },
         { wch: 28 },
         { wch: 15 },
-        { wch: 18 },
-        { wch: 16 },
+        { wch: 38 },
         { wch: 24 },
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Consolidated');
@@ -873,7 +875,7 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
         ['TET INFORMATION SYSTEM'],
         ['DISTRICT EDUCATIONAL OFFICE MARTHANDAM (Secondary)'],
         [],
-        ['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status', 'School Name'],
+        ['Sl.No.', 'Name of the Teacher', 'Mobile No.', TET_APPLICATION_HEADING, 'School Name'],
       ];
       let sl = 1;
       for (const sc of report.schools) {
@@ -882,21 +884,20 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
             sl++,
             t.name,
             t.mobile || '',
-            t.tetPassedStatus || '',
-            t.appliedStatus || '',
+            getTetApplicationStatus(t) || pendingCell,
             sc.name,
           ]);
         }
       }
       if (sl === 1) {
-        aoa.push(['', 'No matching teachers', '', '', '', '']);
+        aoa.push(['', 'No matching teachers', '', '', '']);
       }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
       ];
-      ws['!cols'] = [{ wch: 9 }, { wch: 32 }, { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 34 }];
+      ws['!cols'] = [{ wch: 9 }, { wch: 32 }, { wch: 16 }, { wch: 38 }, { wch: 34 }];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Information');
     } else {
       // TET Information Format stacked per school (single school or block proforma)
@@ -907,17 +908,16 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       ];
       for (const sc of report.schools) {
         aoa.push([`School Name : ${sc.name}`]);
-        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status']);
+        aoa.push(['Sl.No.', 'Name of the Teacher', 'Mobile No.', TET_APPLICATION_HEADING]);
         if (sc.teachers.length === 0) {
-          aoa.push(['', 'No matching teachers', '', '', '']);
+          aoa.push(['', 'No matching teachers', '', '']);
         } else {
           for (const t of sc.teachers) {
             aoa.push([
               t.slNo,
               t.name,
               t.mobile || '',
-              t.tetPassedStatus || '',
-              t.appliedStatus || '',
+              getTetApplicationStatus(t) || pendingCell,
             ]);
           }
         }
@@ -925,10 +925,10 @@ export function createApp(db, { uploadLimitMb = 15 } = {}) {
       }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
       ];
-      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 18 }];
+      ws['!cols'] = [{ wch: 9 }, { wch: 34 }, { wch: 16 }, { wch: 38 }];
       XLSX.utils.book_append_sheet(wb, ws, 'TET Information');
     }
 

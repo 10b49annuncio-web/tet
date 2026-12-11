@@ -1,3 +1,4 @@
+import { getTetApplicationFields, getTetApplicationStatus, TET_APPLICATION_HEADING, TET_APPLICATION_OPTIONS } from '../tetApplicationStatus.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -108,22 +109,12 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
       if (showInactive && t.isActive) return false;
       if (cadreFilter !== 'ALL' && t.cadre !== cadreFilter) return false;
 
-      if (statusFilter === 'PENDING') {
-        const incomplete =
-          !t.tetPassedStatus ||
-          (t.tetPassedStatus === 'Not Passed' &&
-            t.appliedStatus !== 'Applied' &&
-            t.appliedStatus !== 'Not Applied');
-        if (!incomplete) return false;
-      } else if (statusFilter === 'PASSED' && t.tetPassedStatus !== 'Passed') return false;
-      else if (statusFilter === 'NOT_PASSED' && t.tetPassedStatus !== 'Not Passed') return false;
-      else if (
-        statusFilter === 'NOT_APPLIED' &&
-        !(t.tetPassedStatus === 'Not Passed' && t.appliedStatus === 'Not Applied')
-      )
+      const applicationStatus = getTetApplicationStatus(t);
+      if (statusFilter === 'PENDING' && applicationStatus) return false;
+      if (TET_APPLICATION_OPTIONS.some((option) => option === statusFilter) && applicationStatus !== statusFilter) {
         return false;
-      else if (statusFilter === 'EXEMPTED' && t.tetPassedStatus !== 'Exempted') return false;
-      else if (statusFilter === 'MOBILE_ISSUE') {
+      }
+      if (statusFilter === 'MOBILE_ISSUE') {
         const cleanDigits = t.mobile.replace(/\D/g, '');
         if (cleanDigits.length === 10 || t.mobile.includes('/')) return false;
       }
@@ -349,29 +340,13 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
 
   const renderDecemberStatusButtons = (t: Teacher) => (
     <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
-      {([
-        {
-          label: 'Applied',
-          tetPassedStatus: 'Not Passed',
-          appliedStatus: 'Applied',
-          activeStyle: 'bg-emerald-600 text-white shadow-2xs',
-        },
-        {
-          label: 'Not Applied',
-          tetPassedStatus: 'Not Passed',
-          appliedStatus: 'Not Applied',
-          activeStyle: 'bg-rose-600 text-white shadow-2xs',
-        },
-        {
-          label: 'Exempted',
-          tetPassedStatus: 'Exempted',
-          appliedStatus: 'N/A',
-          activeStyle: 'bg-amber-500 text-slate-950 shadow-2xs',
-        },
-      ] as const).map(({ label, tetPassedStatus, appliedStatus, activeStyle }) => {
-        const active =
-          t.tetPassedStatus === tetPassedStatus &&
-          (tetPassedStatus === 'Exempted' || t.appliedStatus === appliedStatus);
+      {TET_APPLICATION_OPTIONS.map((label) => {
+        const active = getTetApplicationStatus(t) === label;
+        const activeStyle = {
+          Applied: 'bg-emerald-600 text-white shadow-2xs',
+          'Not Applied': 'bg-rose-600 text-white shadow-2xs',
+          Exempted: 'bg-amber-500 text-slate-950 shadow-2xs',
+        }[label];
         return (
           <button
             key={label}
@@ -381,10 +356,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
             onClick={() =>
               handlePatchTeacher(
                 t.id,
-                {
-                  tetPassedStatus: active ? '' : tetPassedStatus,
-                  appliedStatus: active ? '' : appliedStatus,
-                },
+                getTetApplicationFields(active ? '' : label),
                 `${t.name}: ${active ? 'Cleared' : label}`
               )
             }
@@ -398,6 +370,9 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
           </button>
         );
       })}
+      {getTetApplicationStatus(t) === 'Passed' && (
+        <span className="px-2.5 py-1 text-[11px] text-slate-600">Previously Passed</span>
+      )}
     </div>
   );
 
@@ -539,7 +514,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
 
         {/* KPI Cards */}
         {stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
               <div className="text-xs font-medium text-slate-500">Active Teachers</div>
               <div className="text-2xl font-bold text-slate-900 mt-1">{stats.totalActive}</div>
@@ -561,26 +536,21 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-emerald-200 p-3.5 shadow-2xs">
-              <div className="text-xs font-medium text-emerald-700">TET Passed</div>
-              <div className="text-2xl font-bold text-emerald-700 mt-1">{stats.passed}</div>
-              <div className="text-[11px] text-emerald-600/80 mt-0.5">Qualified</div>
-            </div>
 
             <div className="bg-white rounded-xl border border-sky-200 p-3.5 shadow-2xs">
-              <div className="text-xs font-medium text-sky-700">Not Passed (Applied)</div>
+              <div className="text-xs font-medium text-sky-700">Applied</div>
               <div className="text-2xl font-bold text-sky-700 mt-1">{stats.notPassedApplied}</div>
-              <div className="text-[11px] text-sky-600/80 mt-0.5">Applied for TET</div>
+              <div className="text-[11px] text-sky-600/80 mt-0.5">December 2026</div>
             </div>
 
             <div className="bg-white rounded-xl border border-rose-200 p-3.5 shadow-2xs">
               <div className="text-xs font-medium text-rose-700">Not Applied</div>
               <div className="text-2xl font-bold text-rose-700 mt-1">{stats.notPassedNotApplied}</div>
-              <div className="text-[11px] text-rose-600/80 mt-0.5">Not Passed &amp; Not Applied</div>
+              <div className="text-[11px] text-rose-600/80 mt-0.5">December 2026</div>
             </div>
 
             <div className="bg-white rounded-xl border border-amber-200 p-3.5 shadow-2xs">
-              <div className="text-xs font-medium text-amber-700">Exempted / Mobile</div>
+              <div className="text-xs font-medium text-amber-700">Exempted</div>
               <div className="text-2xl font-bold text-amber-700 mt-1">{stats.exempted}</div>
               <div className="text-[11px] text-amber-700/90 mt-0.5">
                 {stats.missingMobile > 0
@@ -614,10 +584,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               >
                 <option value="ALL">All Statuses</option>
                 <option value="PENDING">Pending Entry Only</option>
-                <option value="PASSED">TET Passed</option>
-                <option value="NOT_PASSED">Not Passed</option>
-                <option value="NOT_APPLIED">Not Passed — Not Applied</option>
-                <option value="EXEMPTED">Exempted</option>
+                {TET_APPLICATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                 <option value="MOBILE_ISSUE">Missing / Check Mobile</option>
               </select>
 
@@ -715,31 +682,24 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => handleBulkUpdate('Passed', 'N/A')}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
-              >
-                Mark TET Passed
-              </button>
-              <button
-                type="button"
                 onClick={() => handleBulkUpdate('Not Passed', 'Applied')}
                 className="px-3 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-bold cursor-pointer"
               >
-                Not Passed + Applied
+                Applied
               </button>
               <button
                 type="button"
                 onClick={() => handleBulkUpdate('Not Passed', 'Not Applied')}
                 className="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer"
               >
-                Not Passed + Not Applied
+                Not Applied
               </button>
               <button
                 type="button"
                 onClick={() => handleBulkUpdate('Exempted', 'N/A')}
                 className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold cursor-pointer"
               >
-                Mark Exempted
+                Exempted
               </button>
               <button
                 type="button"
@@ -788,7 +748,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 <div
                   key={t.id}
                   className={`bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3 ${
-                    !t.tetPassedStatus ? 'ring-1 ring-amber-200/80 bg-amber-50/15' : ''
+                    !getTetApplicationStatus(t) ? 'ring-1 ring-amber-200/80 bg-amber-50/15' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -838,7 +798,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                       {renderMobileField(t, mobileVal, mobileWarn)}
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-slate-500 mb-1">TET Applied Status December 2026</div>
+                      <div className="text-[11px] font-semibold text-slate-500 mb-1">{TET_APPLICATION_HEADING}</div>
                       {renderDecemberStatusButtons(t)}
                     </div>
                     <div>
@@ -874,7 +834,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                   <th className="py-3 px-3 w-12 text-center">Sl.</th>
                   <th className="py-3 px-3 min-w-[210px]">Name of the Teacher</th>
                   <th className="py-3 px-3 min-w-[140px]">Mobile No.</th>
-                  <th className="py-3 px-3 min-w-[280px]">TET Applied Status December 2026</th>
+                  <th className="py-3 px-3 min-w-[280px]">{TET_APPLICATION_HEADING}</th>
                   <th className="py-3 px-3 min-w-[160px]">Remarks / Roll</th>
                 </tr>
               </thead>
@@ -896,7 +856,7 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                       <tr
                         key={t.id}
                         className={`hover:bg-slate-50/80 transition-colors ${
-                          !t.tetPassedStatus ? 'bg-amber-50/20' : ''
+                          !getTetApplicationStatus(t) ? 'bg-amber-50/20' : ''
                         }`}
                       >
                         {!isLocked && (
@@ -1041,44 +1001,21 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    TET Passed Status
-                  </label>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {TET_APPLICATION_HEADING}
                   <select
-                    value={newTeacher.tetPassedStatus}
+                    value={getTetApplicationStatus(newTeacher)}
                     onChange={(e) => {
-                      const v = e.target.value as TetPassedStatus;
-                      setNewTeacher((p) => ({
-                        ...p,
-                        tetPassedStatus: v,
-                        appliedStatus: v === 'Passed' || v === 'Exempted' ? 'N/A' : '',
-                      }));
+                      const fields = getTetApplicationFields(e.target.value);
+                      setNewTeacher((teacher) => ({ ...teacher, ...fields }));
                     }}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                   >
                     <option value="">Pending</option>
-                    <option value="Passed">Passed</option>
-                    <option value="Not Passed">Not Passed</option>
-                    <option value="Exempted">Exempted</option>
+                    {TET_APPLICATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                   </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Applied Status</label>
-                  <select
-                    value={newTeacher.appliedStatus}
-                    onChange={(e) =>
-                      setNewTeacher((p) => ({ ...p, appliedStatus: e.target.value as AppliedStatus }))
-                    }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
-                  >
-                    <option value="">Pending</option>
-                    <option value="Applied">Applied</option>
-                    <option value="Not Applied">Not Applied</option>
-                    <option value="N/A">N/A</option>
-                  </select>
-                </div>
+                </label>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

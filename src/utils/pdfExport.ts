@@ -1,3 +1,4 @@
+import { getTetApplicationStatus, TET_APPLICATION_HEADING } from '../tetApplicationStatus.js';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { ReportTeacherRow, TetReportPayload } from '../types';
@@ -12,8 +13,7 @@ function formatTeacherCells(
     String(slNo),
     t.name,
     t.mobile || '',
-    t.tetPassedStatus || (blankForEmpty ? '' : 'Pending'),
-    t.appliedStatus || (blankForEmpty ? '' : t.tetPassedStatus === 'Not Passed' ? 'Pending' : ''),
+    getTetApplicationStatus(t) || (blankForEmpty ? '' : 'Pending'),
   ];
   if (schoolName !== undefined) {
     row.push(schoolName);
@@ -56,12 +56,12 @@ export function downloadTetReportPdf(report: TetReportPayload, blankForEmpty = t
       school.teachers.map((t) => formatTeacherCells(sl++, t, blankForEmpty, school.name))
     );
     const body =
-      allRows.length > 0 ? allRows : [['', 'No teachers matching selected filter', '', '', '', '']];
+      allRows.length > 0 ? allRows : [['', 'No teachers matching selected filter', '', '', '']];
 
     autoTable(doc, {
       startY: 32,
       margin: { left: marginX, right: marginX, top: 18, bottom: 14 },
-      head: [['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status', 'School Name']],
+      head: [['Sl.No.', 'Name of the Teacher', 'Mobile No.', TET_APPLICATION_HEADING, 'School Name']],
       body,
       theme: 'grid',
       styles: {
@@ -86,9 +86,8 @@ export function downloadTetReportPdf(report: TetReportPayload, blankForEmpty = t
         0: { cellWidth: printableWidth * 0.07, halign: 'center' },
         1: { cellWidth: printableWidth * 0.27, halign: 'left' },
         2: { cellWidth: printableWidth * 0.14, halign: 'center' },
-        3: { cellWidth: printableWidth * 0.14, halign: 'center' },
-        4: { cellWidth: printableWidth * 0.13, halign: 'center' },
-        5: { cellWidth: printableWidth * 0.25, halign: 'left' },
+        3: { cellWidth: printableWidth * 0.27, halign: 'center' },
+        4: { cellWidth: printableWidth * 0.25, halign: 'left' },
       },
       didDrawPage: (data) => {
         if (data.pageNumber > 1) {
@@ -118,12 +117,12 @@ export function downloadTetReportPdf(report: TetReportPayload, blankForEmpty = t
     const rows =
       school.teachers.length > 0
         ? school.teachers.map((t) => formatTeacherCells(t.slNo, t, blankForEmpty))
-        : [['', 'No teachers matching selected filter', '', '', '']];
+        : [['', 'No teachers matching selected filter', '', '']];
 
     autoTable(doc, {
       startY: 38,
       margin: { left: marginX, right: marginX, top: 18, bottom: 14 },
-      head: [['Sl.No.', 'Name of the Teacher', 'Mobile No.', 'TET Passed Status', 'Applied Status']],
+      head: [['Sl.No.', 'Name of the Teacher', 'Mobile No.', TET_APPLICATION_HEADING]],
       body: rows,
       theme: 'grid',
       styles: {
@@ -148,8 +147,7 @@ export function downloadTetReportPdf(report: TetReportPayload, blankForEmpty = t
         0: { cellWidth: printableWidth * 0.085, halign: 'center' },
         1: { cellWidth: printableWidth * 0.385, halign: 'left' },
         2: { cellWidth: printableWidth * 0.185, halign: 'center' },
-        3: { cellWidth: printableWidth * 0.185, halign: 'center' },
-        4: { cellWidth: printableWidth * 0.16, halign: 'center' },
+        3: { cellWidth: printableWidth * 0.345, halign: 'center' },
       },
       didDrawPage: (data) => {
         // On continuation pages of the same school, keep compact school reference at top
