@@ -384,52 +384,6 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
     </div>
   );
 
-  const renderAppliedStatusButtons = (t: Teacher, needsApplied: boolean) => (
-    <div className="space-y-1">
-      <div
-        className={`inline-flex flex-wrap rounded-lg border p-0.5 gap-0.5 ${
-          needsApplied ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-slate-50'
-        }`}
-      >
-        {(['Applied', 'Not Applied', 'N/A'] as const).map((opt) => {
-          const active = t.appliedStatus === opt;
-          const activeStyle =
-            opt === 'Applied'
-              ? 'bg-sky-600 text-white shadow-2xs'
-              : opt === 'Not Applied'
-              ? 'bg-rose-700 text-white shadow-2xs'
-              : 'bg-slate-600 text-white shadow-2xs';
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={isLocked || savingId === t.id}
-              onClick={() =>
-                handlePatchTeacher(
-                  t.id,
-                  { appliedStatus: active ? '' : opt },
-                  `${t.name}: Applied Status = ${active ? 'Cleared' : opt}`
-                )
-              }
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer disabled:cursor-not-allowed ${
-                active
-                  ? activeStyle
-                  : 'text-slate-600 hover:bg-white hover:text-slate-900'
-              }`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-      {needsApplied && (
-        <div className="text-[10px] font-semibold text-amber-700">
-          Select Applied or Not Applied
-        </div>
-      )}
-    </div>
-  );
-
   const renderRemarksAndToggle = (t: Teacher) => (
     <div className="flex items-center gap-1.5">
       <input
@@ -812,10 +766,6 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
               const cleanDigits = mobileVal.replace(/\D/g, '');
               const mobileWarn =
                 cleanDigits.length === 0 || (cleanDigits.length !== 10 && !mobileVal.includes('/'));
-              const needsApplied =
-                t.tetPassedStatus === 'Not Passed' &&
-                t.appliedStatus !== 'Applied' &&
-                t.appliedStatus !== 'Not Applied';
 
               return (
                 <div
@@ -875,10 +825,6 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                       {renderTetStatusButtons(t)}
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-slate-500 mb-1">Applied Status</div>
-                      {renderAppliedStatusButtons(t, needsApplied)}
-                    </div>
-                    <div>
                       <div className="text-[11px] font-semibold text-slate-500 mb-1">Remarks / Roll</div>
                       {renderRemarksAndToggle(t)}
                     </div>
@@ -912,14 +858,13 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                   <th className="py-3 px-3 min-w-[210px]">Name of the Teacher</th>
                   <th className="py-3 px-3 min-w-[140px]">Mobile No.</th>
                   <th className="py-3 px-3 min-w-[250px]">TET Passed Status</th>
-                  <th className="py-3 px-3 min-w-[220px]">Applied Status</th>
                   <th className="py-3 px-3 min-w-[160px]">Remarks / Roll</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredTeachers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-slate-500">
+                    <td colSpan={isLocked ? 5 : 6} className="py-10 text-center text-slate-500">
                       No teachers found matching the current filter.
                     </td>
                   </tr>
@@ -929,10 +874,6 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
                     const cleanDigits = mobileVal.replace(/\D/g, '');
                     const mobileWarn =
                       cleanDigits.length === 0 || (cleanDigits.length !== 10 && !mobileVal.includes('/'));
-                    const needsApplied =
-                      t.tetPassedStatus === 'Not Passed' &&
-                      t.appliedStatus !== 'Applied' &&
-                      t.appliedStatus !== 'Not Applied';
 
                     return (
                       <tr
@@ -986,10 +927,6 @@ export const SchoolPortal: React.FC<SchoolPortalProps> = ({ user, onLogout }) =>
 
                         <td className="py-2.5 px-3">
                           {renderTetStatusButtons(t)}
-                        </td>
-
-                        <td className="py-2.5 px-3">
-                          {renderAppliedStatusButtons(t, needsApplied)}
                         </td>
 
                         <td className="py-2.5 px-3">
