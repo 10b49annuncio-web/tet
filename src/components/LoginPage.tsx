@@ -55,13 +55,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             </p>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Centralized portal pre-loaded from the Government Consolidation Workbook for collecting
-            teacher-wise <span className="text-white font-medium">TET Passed Status</span> and{' '}
-            <span className="text-white font-medium">TET Applied Status</span> across all 63
-            Government High &amp; Higher Secondary Schools in Marthandam Educational District.
-          </p>
-
           <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1 sm:pt-2">
             <div className="rounded-xl bg-white/10 border border-white/10 p-2.5 sm:p-3.5">
               <div className="text-xl sm:text-2xl font-bold text-white">63</div>
